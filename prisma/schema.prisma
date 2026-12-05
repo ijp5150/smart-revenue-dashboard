@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  role         String
+  createdAt    DateTime @default(now())
+}
+
+model Period {
+  id         String   @id
+  year       Int
+  month      Int
+  name       String
+  isActive   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  uploads    Upload[]
+  billings   BillingTransaction[]
+
+  @@unique([year, month])
+}
+
+model Taxpayer {
+  id            String   @id @default(uuid())
+  taxpayerCode  String   @unique
+  taxpayerName  String
+  createdAt     DateTime @default(now())
+
+  billings      BillingTransaction[]
+}
+
+model RevenueType {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+
+  details   BillingDetail[]
+}
+
+model BillingTransaction {
+  id              String   @id @default(uuid())
+
+  periodId        String
+  taxpayerId      String
+
+  kodeBilling     String   @unique
+
+  status          String?
+
+  tanggalBilling  DateTime?
+  tanggalNtpn     DateTime?
+
+  nomorNtpn       String?
+
+  nomorDokumen    String?
+  tanggalDokumen  DateTime?
+
+  jenisDokumen    String?
+
+  totalAmount     Decimal? @db.Decimal(18,2)
+
+  createdAt       DateTime @default(now())
+
+  period          Period @relation(fields: [periodId], references: [id])
+  taxpayer        Taxpayer @relation(fields: [taxpayerId], references: [id])
+
+  details         BillingDetail[]
+
+  @@index([periodId])
+}
+
+model BillingDetail {
+  id              String   @id @default(uuid())
+
+  billingId       String
+  revenueTypeId   String
+
+  amount          Decimal @db.Decimal(18,2)
+
+  billing         BillingTransaction @relation(fields: [billingId], references: [id])
+  revenueType     RevenueType @relation(fields: [revenueTypeId], references: [id])
+
+  @@index([billingId])
+}
+
+model Upload {
+  id           String   @id @default(uuid())
+
+  periodId     String
+
+  fileName     String
+  fileType     String
+
+  totalRows    Int
+
+  uploadedAt   DateTime @default(now())
+
+  period       Period @relation(
+                 fields: [periodId],
+                 references: [id]
+               )
+}
